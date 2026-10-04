@@ -138,6 +138,20 @@ describe("TestAftershock", function()
 			assertClose(1 + 1.10 * out.SeismicUpTimeRatio / 100, out.AftershockEffect)
 		end)
 
+		it("counts towards the uptime of Empowered Attack damage", function()
+			build.configTab.input.conditionEmpowered = true
+			local out = setupWithSeismic("Leap Slam 20/0  1", "Seismic Cry 20/20  1", "AVERAGE", "Empowered Attacks deal 30% increased Damage")
+			assert.is_true(out.SeismicUpTimeRatio > 0)
+			assertClose(out.SeismicUpTimeRatio, out.ExertedAttackUptimeRatio)
+			local scaledIncrease
+			for _, mod in ipairs(build.calcsTab.mainEnv.player.mainSkill.skillModList) do
+				if mod.source == "Uptime Scaled Empowered Attacks" then
+					scaledIncrease = mod.value
+				end
+			end
+			assertClose(30 * out.SeismicUpTimeRatio / 100, scaledIncrease)
+		end)
+
 		it("does not affect skills that are not Slams", function()
 			local base = setupWithSeismic("Perfect Strike 20/0  1", nil, "MAX")
 

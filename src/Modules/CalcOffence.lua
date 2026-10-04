@@ -3748,7 +3748,7 @@ function calcs.offence(env, actor, activeSkill)
 		-- Ancestrally Boosted attacks are also Empowered, so we need to check for the highest uptime among both lists
 		-- we can use these ratio flags to max the uptime for attacks/skills that guarantee Ancestrally Boosted or Empowered in specific cases like Crescendo III
 		local maxEmpoweredUptimeRatio = (skillModList:Flag(cfg, "MaxBoostedUptimeRatio") or skillModList:Flag(cfg, "MaxEmpoweredUptimeRatio")) and 100
-		local warcryList = { "InfernalCryUptimeRatio" }
+		local warcryList = { "InfernalCryUptimeRatio", "SeismicUpTimeRatio" }
 		local ancestralBoostList = { "AncestralEmpowermentCombinedUptimeRatio", "AncestralEmpowermentUptimeRatio", "FistOfWarUptimeRatio", "AncestralCallUptimeRatio" }
 		local combinedList = {}
 		for _, ratio in ipairs(warcryList) do
