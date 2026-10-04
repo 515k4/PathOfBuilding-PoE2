@@ -117,6 +117,24 @@ for k, v in pairs(miscData) do
 	data[k] = v
 end
 
+-- Monster leech resistance (%) by monster level. The game values are not exported, so this interpolates linearly between guessed points:
+-- none up to level 50, 45% for level 65 (tier 1 maps), 90% for level 80 endgame monsters and 99% at level 99
+data.monsterLeechResistanceTable = { }
+do
+	local points = { { 50, 0 }, { 65, 45 }, { 80, 90 }, { 99, 99 } }
+	for level = 1, 100 do
+		local resist = level <= points[1][1] and points[1][2] or points[#points][2]
+		for i = 2, #points do
+			local lower, upper = points[i - 1], points[i]
+			if level > lower[1] and level <= upper[1] then
+				resist = lower[2] + (upper[2] - lower[2]) * (level - lower[1]) / (upper[1] - lower[1])
+				break
+			end
+		end
+		data.monsterLeechResistanceTable[level] = resist
+	end
+end
+
 ---@class PowerStat
 ---@field stat? string stat ID
 ---@field label string A short description of the stat

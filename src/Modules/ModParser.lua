@@ -2400,6 +2400,7 @@ local specialModList = {
 	},
 	["leech life (%d+)%% slower"] = function(num) return {mod("LifeLeechRate", "INC", -num)} end,
 	["leech life (%d+)%% faster"] = function(num) return {mod("LifeLeechRate", "INC", num)} end,
+	["leech life (%d+)%% less quickly"] = function(num) return {mod("LifeLeechRate", "MORE", -num)} end,
 	["leech (%d+)%% slower"] = function(num) return { mod("LifeLeechRate", "INC", -num), mod("ManaLeechRate", "INC", -num), mod("EnergyShieldLeechRate", "INC", -num) } end,
 	["leech (%d+)%% faster"] = function(num) return { mod("LifeLeechRate", "INC", num), mod("ManaLeechRate", "INC", num), mod("EnergyShieldLeechRate", "INC", num) } end,
 	["life regeneration is applied to energy shield instead"] = { flag("ZealotsOath") },

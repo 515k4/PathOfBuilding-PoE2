@@ -3376,6 +3376,8 @@ local function calcOffence(env, actor, activeSkill)
 		local duration = data.misc.LeechDurationBase / rateMod * (1 - m_min(instantProportion, 1))
 		return duration, duration * hitRate
 	end
+	-- Enemies resist leech from hits against them based on their level
+	local enemyLeechResist = data.monsterLeechResistanceTable[env.enemyLevel] or 0
 	-- dynamic way of calculating the Ancestral Boost from a single source without duplicating the code
 	-- uptimeOverride: Ancestral Empowerment
 	-- combinedCalcs: ignore INC AoE as we will run that in calcCombinedAncestralBoost
@@ -4495,14 +4497,15 @@ local function calcOffence(env, actor, activeSkill)
 					totalHitMax = totalHitMax + damageTypeHitMax
 				end
 			end
-			-- Hits dealing more than the leech damage cap leech as though they dealt the cap, with every damage type scaled down evenly
+			-- Leech from hits is reduced by the enemy's leech resistance, and hits dealing more than the leech damage cap leech as though they dealt the cap, with every damage type scaled down evenly
 			local passHitAvg = (pass == 1) and totalCritAvg or totalHitAvg
+			local hitLeechMult = 1 - enemyLeechResist / 100
 			if passHitAvg > data.misc.LeechDamageCap then
-				local leechDamageScale = data.misc.LeechDamageCap / passHitAvg
-				lifeLeechTotal = lifeLeechTotal * leechDamageScale
-				energyShieldLeechTotal = energyShieldLeechTotal * leechDamageScale
-				manaLeechTotal = manaLeechTotal * leechDamageScale
+				hitLeechMult = hitLeechMult * data.misc.LeechDamageCap / passHitAvg
 			end
+			lifeLeechTotal = lifeLeechTotal * hitLeechMult
+			energyShieldLeechTotal = energyShieldLeechTotal * hitLeechMult
+			manaLeechTotal = manaLeechTotal * hitLeechMult
 			if skillData.lifeLeechPerUse then
 				lifeLeechTotal = lifeLeechTotal + skillData.lifeLeechPerUse
 			end
@@ -4994,6 +4997,9 @@ local function calcOffence(env, actor, activeSkill)
 	skillFlags.leechLife = output.LifeLeechRate > 0
 	skillFlags.leechES = output.EnergyShieldLeechRate > 0
 	skillFlags.leechMana = output.ManaLeechRate > 0
+	if skillFlags.leechLife or skillFlags.leechES or skillFlags.leechMana then
+		output.EnemyLeechResist = enemyLeechResist
+	end
 	if skillData.showAverage then
 		output.LifeLeechGainPerHit = output.LifeLeechPerHit + output.LifeOnHit
 		output.EnergyShieldLeechGainPerHit = output.EnergyShieldLeechPerHit + output.EnergyShieldOnHit
