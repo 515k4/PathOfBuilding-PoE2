@@ -999,6 +999,17 @@ statMap = {
 #skill SeismicCryPlayer
 #set SeismicCryPlayer
 #flags warcry hit area
+statMap = {
+	["seismic_cry_slam_skill_additional_aftershocks"] = {
+		mod("SeismicCryAdditionalAftershocks", "BASE", nil),
+	},
+	["seismic_cry_slam_skill_aftershock_damage_+%_final"] = {
+		mod("SeismicCryAftershockDamage", "MORE", nil),
+	},
+	["warcry_minimum_benefit_if_monster_power_present"] = {
+		flag("UsesWarcryPower", { type = "GlobalEffect", effectType = "Warcry" }),
+	},
+},
 #mods
 #skillEnd
 

@@ -417,7 +417,7 @@ return {
 		{ format = "{2:output:SeismicHitEffect}", { breakdown = "SeismicHitEffect"}, },
 		{ format = "{2:output:SeismicAvgDmg}", { breakdown = "SeismicAvgDmg"}, },
 		{ format = "{0:output:SeismicUpTimeRatio}%", { breakdown = "SeismicUpTimeRatio" }, },
-		{ format = "{0:output:SeismicExertsCount}" },
+		{ format = "{0:output:SeismicEmpoweredCount}" },
 		{ format = "{2:output:SeismicMaxHitEffect}" },
 	},
 	{ label = "Intimidating Cry", haveOutput = "IntimidatingUpTimeRatio",

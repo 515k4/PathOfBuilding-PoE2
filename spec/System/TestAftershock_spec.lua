@@ -84,4 +84,68 @@ describe("TestAftershock", function()
 		out = setupSkill("Wooden Club", "Leap Slam 20/0  1", "15% chance for Shapeshift Slam Skills you use yourself to cause an additional Aftershock")
 		assert.are.equals(0, out.AftershockChance)
 	end)
+
+	describe("Seismic Cry", function()
+		-- Sets up the main skill first so it stays socket group 1, then adds Seismic Cry in its own group
+		local function setupWithSeismic(mainGemLine, seismicGemLine, warcryMode, customMods)
+			build.configTab.input.warcryMode = warcryMode
+			setupSkill("Wooden Club", mainGemLine, customMods)
+			if seismicGemLine then
+				build.skillsTab:PasteSocketGroup(seismicGemLine)
+			end
+			build.buildFlag = true
+			runCallback("OnFrame")
+			return build.calcsTab.mainOutput
+		end
+
+		it("Empowers Slams to perform an additional Aftershock, scaling DPS but not average hit", function()
+			local base = setupWithSeismic("Leap Slam 20/0  1", nil, "MAX")
+
+			newBuild()
+			local out = setupWithSeismic("Leap Slam 20/0  1", "Seismic Cry 20/0  1", "MAX")
+			assert.are.equals(1, out.SeismicAdditionalAftershocks)
+			assertClose(2, out.AftershockEffect)
+			assertClose(base.TotalDPS * 2, out.TotalDPS)
+			assertClose(base.AverageDamage, out.AverageDamage)
+		end)
+
+		it("makes Aftershocks of Empowered Slams deal 0.5% more damage per 1% quality", function()
+			local out = setupWithSeismic("Leap Slam 20/0  1", "Seismic Cry 20/20  1", "MAX")
+			assertClose(1.10, out.SeismicAftershockDamageMultiplier)
+			assertClose(2.10, out.AftershockEffect)
+		end)
+
+		it("counts quality from Paragon towards the more Aftershock damage", function()
+			build.itemsTab:CreateDisplayItemFromRaw("Rarity: RARE\nParagon Amulet\nGold Amulet\nImplicits: 0\nAllocates Paragon")
+			build.itemsTab:AddDisplayItem()
+			local out = setupWithSeismic("Leap Slam 20/0  1", "Seismic Cry 20/20  1", "MAX")
+			assert.is_not_nil(build.calcsTab.mainEnv.allocNodes[20686])
+			-- 25 quality gives 12.5, and the integer stat value rounds down to 12
+			assertClose(1.12, out.SeismicAftershockDamageMultiplier)
+			assertClose(2.12, out.AftershockEffect)
+		end)
+
+		it("applies the more damage to the Slam's own chance-based Aftershocks while Empowered", function()
+			local out = setupWithSeismic("Leap Slam 20/0  1", "Seismic Cry 20/20  1", "MAX", "25% chance for Slam Skills you use yourself to cause an additional Aftershock")
+			assert.are.equals(25, out.AftershockChance)
+			assertClose(1 + 1.25 * 1.10, out.AftershockEffect)
+		end)
+
+		it("averages the Empowered Aftershock by the share of Empowered Slams", function()
+			local out = setupWithSeismic("Leap Slam 20/0  1", "Seismic Cry 20/20  1", "AVERAGE")
+			assert.is_true(out.SeismicEmpoweredCount > 0)
+			assert.is_true(out.SeismicUpTimeRatio > 0 and out.SeismicUpTimeRatio < 100)
+			assertClose(1 + 1.10 * out.SeismicUpTimeRatio / 100, out.AftershockEffect)
+		end)
+
+		it("does not affect skills that are not Slams", function()
+			local base = setupWithSeismic("Perfect Strike 20/0  1", nil, "MAX")
+
+			newBuild()
+			local out = setupWithSeismic("Perfect Strike 20/0  1", "Seismic Cry 20/20  1", "MAX")
+			assert.is_true(out.TotalDPS > 0)
+			assertClose(base.TotalDPS, out.TotalDPS)
+			assert.is_nil(out.SeismicUpTimeRatio)
+		end)
+	end)
 end)

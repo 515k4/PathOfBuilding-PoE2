@@ -16821,6 +16821,17 @@ skills["SeismicCryPlayer"] = {
 			incrementalEffectiveness = 0.12999999523163,
 			damageIncrementalEffectiveness = 0.0096000004559755,
 			statDescriptionScope = "seismic_cry",
+			statMap = {
+				["seismic_cry_slam_skill_additional_aftershocks"] = {
+					mod("SeismicCryAdditionalAftershocks", "BASE", nil),
+				},
+				["seismic_cry_slam_skill_aftershock_damage_+%_final"] = {
+					mod("SeismicCryAftershockDamage", "MORE", nil),
+				},
+				["warcry_minimum_benefit_if_monster_power_present"] = {
+					flag("UsesWarcryPower", { type = "GlobalEffect", effectType = "Warcry" }),
+				},
+			},
 			baseFlags = {
 				warcry = true,
 				hit = true,

@@ -3629,28 +3629,23 @@ function calcs.offence(env, actor, activeSkill)
 
 					elseif value.activeEffect.grantedEffect.name == "Seismic Cry" and activeSkill.skillTypes[SkillType.Slam] and not globalOutput.SeismicCryCalculated then
 						globalOutput.CreateWarcryOffensiveCalcSection = true
-						globalOutput.SeismicCryDuration = calcSkillDuration(value.skillModList, value.skillCfg, value.skillData, env, enemyDB)
 						globalOutput.SeismicCryCooldown = calcSkillCooldown(value.skillModList, value.skillCfg, value.skillData)
 						globalOutput.SeismicCryCastTime = calcWarcryCastTime(value.skillModList, value.skillCfg, value.skillData, actor)
-						globalOutput.SeismicExertsCount = env.modDB:Sum("BASE", nil, "NumSeismicExerts") or 0
-						local baseUptimeRatio = m_min((globalOutput.SeismicExertsCount / globalOutput.Speed) / (globalOutput.SeismicCryCooldown + globalOutput.SeismicCryCastTime), 1) * 100
+						globalOutput.SeismicEmpoweredCount = env.modDB:Sum("BASE", nil, "NumSeismicEmpowers") or 0
+						local baseUptimeRatio = m_min((globalOutput.SeismicEmpoweredCount / globalOutput.Speed) / (globalOutput.SeismicCryCooldown + globalOutput.SeismicCryCastTime), 1) * 100
 						local storedUses = value.skillData.storedUses or 0 + value.skillModList:Sum("BASE", value.skillCfg, "AdditionalCooldownUses")
 						globalOutput.SeismicUpTimeRatio = m_min(100, baseUptimeRatio * storedUses)
 						globalOutput.GlobalWarcryUptimeRatio = globalOutput.GlobalWarcryUptimeRatio + globalOutput.SeismicUpTimeRatio
-						-- account for AoE increase
-						if activeSkill.skillModList:Flag(nil, "Condition:WarcryMaxHit") then
-							skillModList:NewMod("AreaOfEffect", "MORE", env.modDB:Sum("BASE", nil, "SeismicMoreAoE"), "Max Seismic Exert AoE")
-						else
-							skillModList:NewMod("AreaOfEffect", "MORE", m_floor(env.modDB:Sum("BASE", nil, "SeismicMoreAoE") / 100 * globalOutput.SeismicUpTimeRatio), "Avg Seismic Exert AoE")
-						end
-						calcAreaOfEffect(skillModList, skillCfg, skillData, skillFlags, globalOutput, globalBreakdown)
+						-- Empowered Slams perform additional Aftershocks, applied together with the Slam's own Aftershock chance
+						globalOutput.SeismicAdditionalAftershocks = value.skillModList:Sum("BASE", value.skillCfg, "SeismicCryAdditionalAftershocks")
+						globalOutput.SeismicAftershockDamageMultiplier = value.skillModList:More(value.skillCfg, "SeismicCryAftershockDamage")
 						if globalBreakdown then
 							globalBreakdown.SeismicUpTimeRatio = { }
-							t_insert(globalBreakdown.SeismicUpTimeRatio, s_format("(%d ^8(number of exerts)", globalOutput.SeismicExertsCount))
+							t_insert(globalBreakdown.SeismicUpTimeRatio, s_format("(%.2f ^8(number of empowered)", globalOutput.SeismicEmpoweredCount))
 							t_insert(globalBreakdown.SeismicUpTimeRatio, s_format("/ %.2f) ^8(attacks per second)", globalOutput.Speed))
-							if 	globalOutput.SeismicCryCastTime > 0 then
+							if globalOutput.SeismicCryCastTime > 0 then
 								t_insert(globalBreakdown.SeismicUpTimeRatio, s_format("/ (%.2f ^8(warcry cooldown)", globalOutput.SeismicCryCooldown))
-								t_insert(globalBreakdown.SeismicUpTimeRatio, s_format("+ %.2f) ^8(warcry casttime)", globalOutput.SeismicCryCastTime))
+								t_insert(globalBreakdown.SeismicUpTimeRatio, s_format("+ %.2f) ^8(warcry cast time)", globalOutput.SeismicCryCastTime))
 							else
 								t_insert(globalBreakdown.SeismicUpTimeRatio, s_format("/ %.2f ^8(average warcry cooldown)", globalOutput.SeismicCryCooldown))
 							end
@@ -4098,6 +4093,33 @@ function calcs.offence(env, actor, activeSkill)
 		if activeSkill.skillTypes[SkillType.Slam] and not skillData.cannotCauseAftershock then
 			output.AftershockChance = skillModList:Sum("BASE", cfg, "AftershockChance")
 			output.AftershockEffect = 1 + output.AftershockChance / 100
+			-- Slams Empowered by Seismic Cry perform additional Aftershocks, and all Aftershocks of an Empowered Slam deal more damage
+			if (globalOutput.SeismicAdditionalAftershocks or 0) > 0 then
+				local empoweredAftershocks = output.AftershockChance / 100 + globalOutput.SeismicAdditionalAftershocks
+				local empoweredEffect = 1 + empoweredAftershocks * globalOutput.SeismicAftershockDamageMultiplier
+				local uptimeRatio = skillModList:Flag(nil, "Condition:WarcryMaxHit") and 100 or globalOutput.SeismicUpTimeRatio
+				globalOutput.SeismicAvgDmg = empoweredEffect / output.AftershockEffect - 1
+				globalOutput.SeismicHitEffect = 1 + globalOutput.SeismicAvgDmg * uptimeRatio / 100
+				globalOutput.SeismicMaxHitEffect = 1 + globalOutput.SeismicAvgDmg
+				globalOutput.TheoreticalOffensiveWarcryEffect = globalOutput.TheoreticalOffensiveWarcryEffect * globalOutput.SeismicHitEffect
+				globalOutput.TheoreticalMaxOffensiveWarcryEffect = globalOutput.TheoreticalMaxOffensiveWarcryEffect * globalOutput.SeismicMaxHitEffect
+				output.AftershockEffect = output.AftershockEffect * globalOutput.SeismicHitEffect
+				if globalBreakdown then
+					globalBreakdown.SeismicAvgDmg = {
+						"Additional damage of an Empowered Slam:",
+						s_format("(1 + (%.2f ^8(aftershock chance)", output.AftershockChance / 100),
+						s_format("+ %d) ^8(additional aftershocks)", globalOutput.SeismicAdditionalAftershocks),
+						s_format("x %.2f) ^8(more aftershock damage)", globalOutput.SeismicAftershockDamageMultiplier),
+						s_format("/ %.2f ^8(aftershock effect without empowerment)", 1 + output.AftershockChance / 100),
+						s_format("- 1 = %.2f", globalOutput.SeismicAvgDmg),
+					}
+					globalBreakdown.SeismicHitEffect = {
+						s_format("1 + (%.2f ^8(additional damage of an empowered slam)", globalOutput.SeismicAvgDmg),
+						s_format("x %.2f) ^8(uptime %%)", uptimeRatio / 100),
+						s_format("= %.2f", globalOutput.SeismicHitEffect),
+					}
+				end
+			end
 		end
 
 		output.DpsMultiplier = ( skillData.dpsMultiplier or 1 ) * calcLib.mod(skillModList, skillCfg, "DPS") * output.AftershockEffect
